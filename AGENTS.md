@@ -260,8 +260,6 @@ connectors:
 
 These are platform limitations. Work around them as described, and mention them in the reviewer's view.
 
-- **Failing timer runs of pipelines and flows crash the process.** A pipeline or flow with `.on.timer(...)` whose run throws (a source is down, the pipeline is paused) ends in an unhandled rejection. Don't pause timer-triggered pipelines. Prefer HTTP or queue triggers for anything that can fail, or accept the risk explicitly.
-- **Pipeline and flow timers ignore coordinators.** With several instances, they run in every instance. Make them idempotent (natural keys) or run them in one process only.
 - **Discovery resolves to the first registered instance.** It doesn't spread load. Give each instance its own `runtime.id`, or registrations overwrite each other.
 - **Secrets are resolved when the configuration loads.** `Platform.reload()` resolves `$vault` references again, even with unchanged YAML, and restarts the configured services (memory providers lose their data). `runtime.configuration.refresh.vaults` does it on a schedule. If code must see rotations without a reload, read the secret with `vault()` when it's used.
 - **Queue routes lose failed messages silently, on every broker.** A queue route that throws doesn't reach the broker: the message is acknowledged and nothing is logged. Keep queue routes small. Data that must not be lost goes through a pipeline with `deadLetter()`, or a connector with `events.retry` and `events.dlq`.
@@ -272,7 +270,6 @@ These are platform limitations. Work around them as described, and mention them 
 - **Ontology search** (`ontology_search`, `/ontology/query`) matches names and field names, not aliases or descriptions.
 - **Field descriptions of a domain don't reach GraphQL.** They're in the ontology projection and the MCP resources only.
 - **GraphQL handler types need plain Zod types.** `t.string().datetime()` works; `t.iso.datetime()` and other Zod 4 format types fail with `Unsupported Zod type: string`.
-- **`Platform.inspect().instance.platformVersion`** reports the application's version, not the platform's.
 - **Resuming a flow** has no public entry point yet. Use `Platform.get<Flows>('flows').resume({ event, correlation, payload })` from a handler, and nothing else from `Platform.get`.
 
 ## 7. Where to look

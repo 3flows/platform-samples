@@ -44,6 +44,10 @@ https:
   # Slack's side of the app: the connector's inbound events and, with slack-memory, its outbox and inject.
   - name: slack
     port: 3002
+    services:
+      # Connector operations are ordinary handlers. Expose slack-memory's test helpers on this dev server.
+      - name: reception
+        basepath: /
 
 docs:
   - name: DEFAULT
