@@ -15,8 +15,8 @@ __metadata:
   linkType: hard
 
 "@3flows/platform@npm:next":
-  version: 0.9.0-next.32
-  resolution: "@3flows/platform@npm:0.9.0-next.32::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.9.0-next.32%2F86603d0b1c6841af867590d17796000f4986b098"
+  version: 0.9.0-next.33
+  resolution: "@3flows/platform@npm:0.9.0-next.33::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.9.0-next.33%2F5912773e53c4b473f1ac0bac3802bef483e12a5b"
   dependencies:
     "@apollo/server": "npm:^5.5.1"
     "@as-integrations/express5": "npm:^1.1.2"
@@ -75,7 +75,7 @@ __metadata:
     ws: "npm:^8.22.0"
     yaml: "npm:^2.9.1"
     zod: "npm:^4.6.7"
-  checksum: 10c0/277dd649363682e3c85efef81dbd1f0c9d23f26b83ecce404f3dc86aa7f00333d04220c29b44c93410cc18a065a48d6ad7e3853f79c4a40d15ab9ba41468fabe
+  checksum: 10c0/05ddca10e58b154a9a333c538025aef79e73db685a4f669f51575de6e4c17424d728ee2de7c075cf88cbf3565890fed340f663e333d30d17c330d78aa4a98b45
   languageName: node
   linkType: hard
 
