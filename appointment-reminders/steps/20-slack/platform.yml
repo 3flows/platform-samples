@@ -80,6 +80,11 @@ mqs:
       - NotificationsService
       - CrmCustomersPipeline
       - ReceptionService # Slack events are delivered to its connector routes through a queue
+    routes:
+      confirmations:
+        # A confirmation that fails is retried, then moved aside. It never fails the booking.
+        retry: { attempts: 3, backoffMs: 200 }
+        dlq: { queue: confirmations.failed }
 
 timers:
   - service: AppointmentsService

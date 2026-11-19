@@ -18,7 +18,7 @@ Code that goes around it isn't.** When in doubt, choose the solution a reviewer 
 | Small state: flags, markers, counters | `trigger.context.kv()` | A `docs` collection of booleans |
 | Relational data, or a database you don't own | `trigger.context.sql(name)` | A SQL client library |
 | Files | `trigger.context.blob()` | `fs`, cloud SDKs |
-| Work that shouldn't block the caller | `mq().queue(name).send(...)` plus a queue route | `setTimeout`, fire-and-forget promises |
+| Work that shouldn't block the caller | `mq().queue(name).send(...)` plus a queue route, with `retry` and `dlq` under `mqs[].routes` | `setTimeout`, fire-and-forget promises |
 | Something on a schedule | A timer route, with its schedule in `timers` | `setInterval`, cron libraries |
 | SMS or email | `sms()` / `email()` | Provider SDKs |
 | A password, API key or token for a provider | A `$vault` reference in YAML | `${{ ENV }}`, literals in YAML, `process.env` |
@@ -100,6 +100,17 @@ export const Scheduling = domain('Scheduling', (d) => {
     return { Customer, Appointment };
 });
 export const Customers = Scheduling.Customer;
+```
+
+**A dead-letter route**: every `dlq` queue has a route that keeps what arrives.
+
+```ts
+route.mq().queue('confirmations.failed').do(async (failure, trigger) => {
+    const { message, attempts, failedAt, error } = failure as FailedConfirmation;
+    trigger.context.log().stack(`Confirmation failed ${attempts} times: ${error.message}`).warn();
+    await trigger.context.doc().collection('failed_confirmations').by(message.correspondenceID)
+        .set({ appointment: message.content.data, attempts, failedAt, error: error.message });
+});
 ```
 
 **A connector event route**
@@ -189,6 +200,10 @@ mqs:
     use:
       - AppointmentsService
       - CrmCustomersPipeline
+    routes:
+      appointment-booked:      # what happens when the queue route throws
+        retry: { attempts: 3, backoffMs: 1000 }
+        dlq: { queue: appointment-booked.failed }
 
 timers:
   - service: AppointmentsService
@@ -210,7 +225,7 @@ mcps:
 connectors:
   - name: reception
     type: slack-memory          # slack in production
-    useHttp: slack              # a server of its own, see known gaps
+    useHttp: slack              # mounts only the event intake, /connectors/reception/events
     parameters:
       botToken: { $vault: { path: slack-reception, key: botToken } }
       signingSecret: { $vault: { path: slack-reception, key: signingSecret } }
@@ -262,14 +277,12 @@ These are platform limitations. Work around them as described, and mention them 
 
 - **Discovery resolves to the first registered instance.** It doesn't spread load. Give each instance its own `runtime.id`, or registrations overwrite each other.
 - **Secrets are resolved when the configuration loads.** `Platform.reload()` resolves `$vault` references again, even with unchanged YAML, and restarts the configured services (memory providers lose their data). `runtime.configuration.refresh.vaults` does it on a schedule. If code must see rotations without a reload, read the secret with `vault()` when it's used.
-- **Queue routes lose failed messages silently, on every broker.** A queue route that throws doesn't reach the broker: the message is acknowledged and nothing is logged. Keep queue routes small. Data that must not be lost goes through a pipeline with `deadLetter()`, or a connector with `events.retry` and `events.dlq`.
+- **A queue route that throws fails the delivery.** Without a policy, the error is logged and reaches the broker. Give every queue a policy under `mqs[].routes.<queue>`: `retry` and a `dlq` queue, and consume the dead-letter queue with a route that keeps what arrives (a broker keeps it without one; `memory` doesn't). The `memory` queue delivers inside `send()`: without a `dlq`, the sender gets the route's error.
 - **`$vault` can't be used inside `vaults`.** The vault's own credentials come from `${{ … }}` or from the environment's identity (Azure managed identity, Kubernetes service account JWT for HashiCorp).
 - **Secret names must work in every backend.** Azure Key Vault allows only letters, digits and dashes: use `practice-database`, not `databases/practice`.
-- **A connector with `useHttp` mounts all of its routes on that server**, not only its event intake: its JSON-RPC endpoint and every operation (`/messages.send`, and `/inject` for memory types), without `auth`. On a server that has a service at its root, startup fails with `POST /.jsonrpc … already in use`. Give the connector an `https` server of its own, and expose only `/connectors/<name>/events` to the provider (ingress rule or reverse proxy).
+- **A connector's `useHttp` mounts only its event intake** (`/connectors/<name>/events`). Its operations are handlers of a service named like the connector: they're reachable over HTTP only with an `https[].services` entry for it. The samples do that for `slack-memory`'s `outbox` and `inject` on a development server. Don't do it in production without `auths`.
 - **Connector routes are delivered through a queue.** The service with `route.connector(...)` needs an `mqs[].use` entry, like any queue route.
-- **Ontology search** (`ontology_search`, `/ontology/query`) matches names and field names, not aliases or descriptions.
-- **Field descriptions of a domain don't reach GraphQL.** They're in the ontology projection and the MCP resources only.
-- **GraphQL handler types need plain Zod types.** `t.string().datetime()` works; `t.iso.datetime()` and other Zod 4 format types fail with `Unsupported Zod type: string`.
+- **Descriptions of a domain's entities and fields don't reach GraphQL.** They're in the ontology projection and the MCP resources only.
 - **Resuming a flow** has no public entry point yet. Use `Platform.get<Flows>('flows').resume({ event, correlation, payload })` from a handler, and nothing else from `Platform.get`.
 
 ## 7. Where to look

@@ -10,6 +10,14 @@ const BookAppointment = t.object({
 const Appointment = BookAppointment.extend({ id: t.string() });
 type Appointment = t.infer<typeof Appointment>;
 
+/** What arrives in a dead-letter queue: the message, how often its route was tried, and why it failed. */
+type FailedConfirmation = {
+    message: { correspondenceID: string; content: { data: Appointment } };
+    attempts: number;
+    failedAt: string;
+    error: { message: string };
+};
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Appointments in the next 24 hours get a reminder. */
@@ -73,6 +81,18 @@ export class AppointmentsService extends Service {
             const { name, phone, at } = appointment as Appointment;
             await trigger.context.sms().to(phone).body(`Hi ${name}, your appointment on ${at} is confirmed.`).send();
             trigger.context.log().stack(`Confirmation SMS sent to ${phone}`).info();
+        });
+
+        // Confirmations that failed every attempt arrive here, with the error. Nothing is lost silently.
+        route.mq().queue('appointment-booked.failed').do(async (failure, trigger) => {
+            const { message, attempts, failedAt, error } = failure as FailedConfirmation;
+            const appointment = message.content.data;
+            trigger.context.log().stack(`Confirmation for ${appointment.name} failed ${attempts} times: ${error.message}`).warn();
+            await trigger.context
+                .doc()
+                .collection('failed_confirmations')
+                .by(message.correspondenceID)
+                .set({ appointment, attempts, failedAt, error: error.message });
         });
         return route;
     }

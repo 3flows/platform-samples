@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { Platform } from '@3flows/platform';
+import { Platform, Service } from '@3flows/platform';
 import { inHours, post, sentSms } from '../_shared/test-helpers.js';
 import './services.js';
 
@@ -23,5 +23,18 @@ describe('Step 06: confirm asynchronously through a queue', () => {
     test('reminders still go out exactly once', async () => {
         assert.equal((await post('http://127.0.0.1:3000/sendDueReminders')).sent, 1);
         assert.equal((await post('http://127.0.0.1:3000/sendDueReminders')).sent, 0);
+    });
+
+    test('a confirmation that cannot be sent is retried and kept as a dead letter; booking still answers and the API stays up', async () => {
+        const booked = await post('http://127.0.0.1:3000/bookAppointment', { name: 'Bob', phone: '', at: '2030-01-01T10:00:00.000Z' });
+
+        assert.equal(booked.name, 'Bob');
+        assert.equal((await fetch('http://127.0.0.1:3000/health')).status, 200);
+
+        const failed = await Platform.get<Service>('AppointmentsService').doc().collection('failed_confirmations').find({}).all<any>();
+        assert.equal(failed.length, 1);
+        assert.equal(failed[0].appointment.name, 'Bob');
+        assert.equal(failed[0].attempts, 3);
+        assert.match(failed[0].error, /without recipient address/);
     });
 });
