@@ -55,7 +55,7 @@ Copy it, or follow the [setup page](https://3flows.github.io/platform-docs/docs/
 ## Run
 
 You need Node.js 24+, Corepack (it ships with Node.js) and access to the 3flows repositories on GitHub.
-The platform comes from GitHub Packages (`@3flows/platform@next`), which needs a GitHub token with `read:packages`.
+The platform comes from GitHub Packages (`@3flows/platform`, version 0.9), which needs a GitHub token with `read:packages`.
 
 ```sh
 corepack enable
@@ -68,4 +68,4 @@ yarn step:03              # runs a single step
 yarn step:25:registry     # multi-process steps have one script per process
 ```
 
-To pick up a newer `next` build of the platform: `yarn up @3flows/platform@next`.
+To pick up a newer release of the platform: `yarn up @3flows/platform`. Preview builds of the next version are published under the `next` tag: `yarn up @3flows/platform@next`.

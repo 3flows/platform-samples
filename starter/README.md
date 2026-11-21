@@ -13,4 +13,4 @@ yarn start        # the platform starts; curl localhost:3000/health answers OK
 yarn test
 ```
 
-The platform comes from GitHub Packages, tag `next`. `yarn up @3flows/platform@next` updates it.
+The platform comes from GitHub Packages, version `^0.9.0`. `yarn up @3flows/platform` updates it.

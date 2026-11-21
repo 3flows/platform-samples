@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # Every morning, so a new `next` build of the platform that breaks a sample shows up within a day.
+    # Every morning, so a new release or `next` build of the platform that breaks a sample shows up within a day.
     - cron: '0 6 * * *'
 
 jobs:
