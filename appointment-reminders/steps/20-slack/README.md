@@ -1,6 +1,6 @@
 # Step 20 – Reception works in Slack
 
-A Slack connector (`@3flows/platform-connector-slack`, type `slack-memory`): the flow asks reception in Slack, and a reaction resumes it. Duplicate events are dropped, failing ones retried and dead-lettered.
+A Slack connector (`@3flows/connectors-slack`, type `slack-memory`): the flow asks reception in Slack, and a reaction resumes it. Duplicate events are dropped, failing ones retried and dead-lettered.
 
 ```sh
 yarn step:20

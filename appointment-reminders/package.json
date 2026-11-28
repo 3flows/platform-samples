@@ -41,8 +41,8 @@
     "step:26:appointments": "node dist/steps/26-workload-identity/appointments-main.js"
   },
   "dependencies": {
-    "@3flows/platform": "^0.9.0",
-    "@3flows/platform-connector-slack": "next"
+    "@3flows/connectors-slack": "next",
+    "@3flows/platform": "^0.9.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

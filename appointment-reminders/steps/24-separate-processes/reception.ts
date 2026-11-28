@@ -1,5 +1,5 @@
 import { ConnectorEvent, Flows, Platform, Register, Route, Service, handler, t } from '@3flows/platform';
-import { SlackReactionEvent, slack } from '@3flows/platform-connector-slack';
+import { SlackReactionEvent, slack } from '@3flows/connectors-slack';
 import type { ReferralBatch } from './flows.js';
 
 /** The Slack channel reception works in. In a real deployment, this would come from configuration. */
