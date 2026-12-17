@@ -1,0 +1,346 @@
+name: appointment-reminders
+
+services:
+  - name: AppointmentsService
+    # The policies this service asks. It can't reach any other.
+    policies:
+      - name: appointments
+    # The key it signs its journal entries with: an entry in its name is one it wrote.
+    journal:
+      key:
+        $vault: { path: journal, key: producerKey }
+  - name: NotificationsService
+  - name: DataExchangeService
+  - name: ReceptionService
+
+# Pipelines are services. `register` starts them; `https` and `mqs` expose their triggers like any other route.
+pipelines:
+  register:
+    - name: AppointmentImportPipeline
+    - name: CrmCustomersPipeline
+    - name: PracticeSyncPipeline
+    - name: ReferralImportPipeline
+
+# Flows are services too. Their runs are kept in docs, so a flow can wait for days and survive restarts.
+flows:
+  state:
+    type: doc
+    db: datahub
+    collection: flow_runs
+  register:
+    - name: ReferralFlow
+
+https:
+  - name: api
+    port: 3000
+    services:
+      - name: AppointmentsService
+      # Every service on a server needs its own path, so the data endpoints live under /data.
+      - name: DataExchangeService
+        basepath: /data
+      # A pipeline is a service: its HTTP trigger is exposed like any other route.
+      - name: AppointmentImportPipeline
+        basepath: /data/imports
+      - name: PracticeSyncPipeline
+        basepath: /data/syncs
+      - name: ReferralFlow
+        basepath: /data/flows
+      - name: ReceptionService
+        basepath: /reception
+    # Built-in endpoints. Listing them replaces the defaults.
+    wellknown:
+      - type: ping
+        url: ping
+      - type: health
+        url: healthz # what the Kubernetes probes expect
+      - type: openapi.json
+        url: openapi.json
+      - type: metrics
+        url: metrics
+        disabled: true # scraped through a separate, internal port in production
+
+  # Slack's side of the app: the connector's inbound events and, with slack-memory, its outbox and inject.
+  - name: slack
+    port: 3002
+    services:
+      # Connector operations are ordinary handlers. Expose slack-memory's test helpers on this dev server.
+      - name: reception
+        basepath: /
+
+# Where secrets come from. The vault starts first; `$vault` references anywhere below are resolved from it
+# before any other service starts. In production, only this entry changes: hashicorp, azure-key-vault or
+# macos-keychain instead of memory. The references stay the same.
+vaults:
+  - name: DEFAULT
+    type: memory
+    parameters:
+      # Fake values for development and tests. Real ones never appear in YAML.
+      secrets:
+        practice-database:
+          connectionString: postgres://reader:dev-password@localhost:5432/practice
+        slack-reception:
+          botToken: xoxb-dev-token
+          signingSecret: dev-signing-secret
+        twilio:
+          accountSid: AC-dev-account
+          authToken: dev-auth-token
+        # Keys made for development (openssl genpkey). Real ones are made once, and live only in the vault.
+        journal:
+          producerKey: |
+            -----BEGIN PRIVATE KEY-----
+            MC4CAQAwBQYDK2VwBCIEIBL1gPxL6UT5v3q601/X+q9an0PLG+ybEv/Ql3uOVBxg
+            -----END PRIVATE KEY-----
+          producerPublicKey: |
+            -----BEGIN PUBLIC KEY-----
+            MCowBQYDK2VwAyEADHP0LHJ8cPBXq9u5QV0nU3GxlznAl6+A1O5A8A/HpTE=
+            -----END PUBLIC KEY-----
+          ecdsaKey: |
+            -----BEGIN PRIVATE KEY-----
+            MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDBk0sssDJ4q+UCgHWng
+            +O26FocNRjhGAiBCecuUPhuoWfSUgoSEsO5gThJpRZAy9r2hZANiAARPJe39Oba5
+            qtjMe56cqqLaEad47wt3+U16wu3qr2/E9vW0F8uZENH1/4jzGUOUEysOppOcQZKb
+            di3nPSj3+Rx0oqM8R/965AZ6TQJFmFvZLQBKetZMiWhws70yEfEUsi0=
+            -----END PRIVATE KEY-----
+          mldsaKey: |
+            -----BEGIN PRIVATE KEY-----
+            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
+            DqygQreHSH+70I2m3GrJXWBI
+            -----END PRIVATE KEY-----
+
+# When an appointment may be cancelled: a Rego policy, compiled to WebAssembly, decided in this process.
+policies:
+  - name: appointments
+    type: rego
+    path: ./steps/28-keep-a-record/policies/appointments.wasm
+    entrypoint: appointments/cancel
+    log: true # one line per decision: effect, code, action. Never the input
+
+# What happened to appointments, kept so that no entry can be changed or removed unnoticed.
+journals:
+  - name: appointments
+    store: { type: memory } # mongo in production, with a user that may only insert and read
+    checkpoint:
+      entries: 10 # and every minute: a signed checkpoint of all entries so far
+      every: 60s
+      signers: # both sign every checkpoint: classical and post-quantum
+        - { type: key, key: { $vault: { path: journal, key: ecdsaKey } } } # P-384
+        - { type: key, key: { $vault: { path: journal, key: mldsaKey } } } # ML-DSA-87
+    producers:
+      keys:
+        $vault: { path: journal, key: producerPublicKey }
+
+docs:
+  - name: DEFAULT
+    type: memory
+
+# Entities come from the domain and are stored in the DEFAULT docs store.
+entities:
+  backend: docs
+  db: appointments
+  domains:
+    - Scheduling
+
+# The database of the partner practice. Read by the PracticeSyncPipeline.
+sqls:
+  - name: practice
+    type: memory # postgres in production; the credentials are already in place
+    parameters:
+      connectionString:
+        $vault: { path: practice-database, key: connectionString }
+
+kvs:
+  - name: DEFAULT
+    type: memory
+
+smss:
+  - name: DEFAULT
+    type: memory # twilio in production; the credentials are already in place
+    parameters:
+      accountSid:
+        $vault: { path: twilio, key: accountSid }
+      authToken:
+        $vault: { path: twilio, key: authToken }
+      from: '+15550009999'
+
+mqs:
+  - name: DEFAULT
+    type: memory
+    use:
+      - NotificationsService
+      - CrmCustomersPipeline
+      - ReceptionService # Slack events are delivered to its connector routes through a queue
+    routes:
+      confirmations:
+        # A confirmation that fails is retried, then moved aside. It never fails the booking.
+        retry: { attempts: 3, backoffMs: 200 }
+        dlq: { queue: confirmations.failed }
+
+timers:
+  - service: AppointmentsService
+    name: reminders
+    cron: '0 * * * * *' # every minute, so you can watch it locally
+    runImmediatly: false
+
+# GraphQL on the same HTTP server: generated from the domain, plus the service handlers.
+graphqls:
+  - name: graphql
+    useHttp: api
+    path: /graphql
+    domains:
+      - Scheduling
+    services:
+      - name: AppointmentsService
+
+# Read-only control-plane API. Disabled unless explicitly enabled.
+# In production, protect it with `auth` or expose it on an internal HTTP server only.
+admins:
+  - name: admin
+    useHttp: api
+    path: /admin
+    enabled: true
+    readonly: true
+
+# The domain, projected as an ontology: what the concepts mean, for people, catalogs and agents.
+ontologies:
+  - name: scheduling
+    useHttp: api
+    path: /ontology
+    namespace: https://reminders.example.com/ontology/scheduling#
+    domains:
+      - Scheduling
+
+# An MCP server for the reception assistant: only the tools we choose, plus the ontology to understand them.
+mcps:
+  - name: reception-assistant
+    useHttp: api
+    path: /mcp
+    services:
+      - name: AppointmentsService
+        handlers:
+          - handler: bookAppointment
+            name: book_appointment
+            description: Book an appointment for a customer and send the confirmation SMS. Booking the same customer and time again returns the existing appointment.
+          - handler: listAppointments
+            name: list_appointments
+            description: List all appointments with the customer's name and phone number.
+    ontologies:
+      - name: scheduling
+
+# Reception's Slack workspace. Operations are handlers, events are routes. slack-memory needs no workspace.
+connectors:
+  - name: reception
+    type: slack-memory # slack in production; the credentials are already in place
+    useHttp: slack # Slack posts its events to /connectors/reception/events on this server
+    parameters:
+      botToken:
+        $vault: { path: slack-reception, key: botToken }
+      signingSecret:
+        $vault: { path: slack-reception, key: signingSecret }
+    events:
+      retry:
+        attempts: 3
+        backoffMs: 200
+      dlq:
+        queue: reception.failed # events that still fail after three attempts

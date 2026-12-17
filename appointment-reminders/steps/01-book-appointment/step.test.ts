@@ -36,10 +36,16 @@ describe('Step 01: book an appointment', () => {
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), {
             type: 'about:blank',
-            title: 'INVALID_INPUT',
+            title: 'Bad Request',
             status: 400,
             detail: 'Invalid input for handler bookAppointment',
-            instance: '/bookAppointment'
+            instance: '/bookAppointment',
+            code: 'INVALID_INPUT',
+            // Where and what, never the values that were sent.
+            errors: [
+                { path: 'phone', message: 'Invalid input: expected string, received undefined' },
+                { path: 'at', message: 'Invalid ISO datetime' }
+            ]
         });
 
         const appointments = await post('http://127.0.0.1:3000/listAppointments');

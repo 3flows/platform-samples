@@ -73,10 +73,10 @@ describe('Step 13: an assistant through MCP', () => {
         assert.equal(await Appointments.references(adas[0], 'customer').count(), 1); // her appointment stays attached
     });
 
-    test('GraphQL knows the types, but not what they mean', async () => {
+    test('GraphQL picks up the descriptions too', async () => {
         const response = await post(`${base}/graphql`, { query: '{ __type(name: "Customer") { description fields { name description } } }' });
-        assert.equal(response.data.__type.description, null);
-        assert.equal(response.data.__type.fields.find((field: any) => field.name === 'phone').description, null);
+        assert.match(response.data.__type.description, /One customer per mobile number/);
+        assert.match(response.data.__type.fields.find((field: any) => field.name === 'phone').description, /E\.164/);
     });
 
     test('the ontology says what the concepts mean', async () => {

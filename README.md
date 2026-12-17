@@ -44,6 +44,10 @@ Every step continues from the one before it.
 | [24-separate-processes](appointment-reminders/steps/24-separate-processes) | Notifications should run on its own | `remotes` |
 | [25-discovery](appointment-reminders/steps/25-discovery) | Callers hardcode URLs | `registries` and `discovery` |
 | [26-workload-identity](appointment-reminders/steps/26-workload-identity) | Anyone can call notifications | `identities`, `idps`, workload tokens |
+| **Part 7: Govern it** | | |
+| [27-cancel-by-the-rules](appointment-reminders/steps/27-cancel-by-the-rules) | Every exception is another `if` | `policies`: decisions with obligations |
+| [28-keep-a-record](appointment-reminders/steps/28-keep-a-record) | Anyone with database access can change the history | `journals` |
+| [29-post-quantum](appointment-reminders/steps/29-post-quantum) | Traffic recorded today is decrypted tomorrow | `crypto` |
 
 Every step is complete and has a test. All steps use in-memory providers, so no database, broker, SMS account, Slack workspace, SQL server or vault is needed.
 
@@ -55,7 +59,7 @@ Copy it, or follow the [setup page](https://3flows.github.io/platform-docs/docs/
 ## Run
 
 You need Node.js 24+, Corepack (it ships with Node.js) and access to the 3flows repositories on GitHub.
-The platform comes from GitHub Packages (`@3flows/platform`, version 0.9), which needs a GitHub token with `read:packages`.
+The platform comes from GitHub Packages (`@3flows/platform`, version 0.9.6), which needs a GitHub token with `read:packages`.
 
 ```sh
 corepack enable

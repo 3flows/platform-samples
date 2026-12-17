@@ -16,6 +16,7 @@ Code that goes around it isn't.** When in doubt, choose the solution a reviewer 
 | An API endpoint | `handler(name, inputSchema, outputSchema, fn)` in a `Service`. Both schemas are enforced | Express routes, hand-written validation, `t.any()` contracts |
 | Business data (documents) | `trigger.context.doc()` | A database driver |
 | Small state: flags, markers, counters | `trigger.context.kv()` | A `docs` collection of booleans |
+| A counter, rate limit or lock across instances | `kv().key(k).ttl(ms).increment()` and `compareAndSet(expected, next)` on a shared KV (`redis`, `memcached`), `trigger.tooManyRequests(...)` | Read, then write; a `memory` KV with more than one instance |
 | Relational data, or a database you don't own | `trigger.context.sql(name)` | A SQL client library |
 | Files | `trigger.context.blob()` | `fs`, cloud SDKs |
 | Work that shouldn't block the caller | `mq().queue(name).send(...)` plus a queue route, with `retry` and `dlq` under `mqs[].routes` | `setTimeout`, fire-and-forget promises |
@@ -33,7 +34,11 @@ Code that goes around it isn't.** When in doubt, choose the solution a reviewer 
 | Records that can't be processed | `.onError(stage).deadLetter()` | `try/catch` and `console.log` |
 | A process with several steps, that may wait for a person or an event | A `Flow` | A `status` field and several handlers |
 | An external application: Slack, a CRM, a ticket system | A **connector** from a connector package (`connectors` in YAML), its operations through `connector(name)` or the package's helper, its events through `route.connector(name).event(type)` | Provider SDKs, `fetch` with tokens, hand-written webhook routes |
+| Who may do what, under which conditions | A policy (`policies` in YAML, `this.policy(name).from(trigger)…authorize()`), with `fulfils(...)` for its obligations | `if` statements on roles in handlers |
+| A record of what happened that nobody may change | A journal (`journals` in YAML, `this.journal(name).type(...).actor(trigger)…append()` or `.around(action)`) | A `history` collection |
+| Configuration a control plane decides | Signed artifacts (`artifacts` in YAML, `this.artifacts(name).content(schema)…consume()`) | Files copied into the image, unsigned JSON from a bucket |
 | Calls between processes that only trusted workloads may make | `identities` and `runtime.identity` in the caller, `idps` and `auths` in the callee | Shared API keys in headers, IP allow-lists |
+| HTTP to anything outside Platform | `this.http()` (`HttpClient`), `asFetch()` for a library | `fetch`, axios |
 | Health, metrics, API description | Nothing, they're built in | Custom `/health` handlers |
 | What is running, with which contracts and providers | `Platform.inspect()` and the admin API | Reading YAML and guessing |
 

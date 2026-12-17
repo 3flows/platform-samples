@@ -38,11 +38,14 @@
     "step:25:appointments": "node dist/steps/25-discovery/appointments-main.js",
     "step:26:registry": "yarn build && node dist/steps/26-workload-identity/registry-main.js",
     "step:26:notifications": "node dist/steps/26-workload-identity/notifications-main.js",
-    "step:26:appointments": "node dist/steps/26-workload-identity/appointments-main.js"
+    "step:26:appointments": "node dist/steps/26-workload-identity/appointments-main.js",
+    "step:27": "yarn build && node dist/steps/27-cancel-by-the-rules/main.js",
+    "step:28": "yarn build && node dist/steps/28-keep-a-record/main.js",
+    "step:29": "yarn build && node dist/steps/29-post-quantum/main.js"
   },
   "dependencies": {
     "@3flows/connectors-slack": "next",
-    "@3flows/platform": "^0.9.0"
+    "@3flows/platform": "^0.9.6"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
