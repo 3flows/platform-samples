@@ -59,7 +59,7 @@ If nothing in this table fits, stop and ask the human. Don't invent a new mechan
 11. **Pipelines go in `pipelines.register`, flows in `flows.register`**, not in `services`. Their HTTP triggers are exposed through `https` like any other service. Queue triggers need an `mqs[].use` entry.
 12. **Mapping is data.** Put mappings from external formats into their own file (`legacy.ts`, `crm.ts`) as `EntityTarget[]` or small pure functions. Reviewers read these closely.
 13. **Development and tests use `memory` providers.** Every provider type must be switchable in YAML without code changes.
-14. **Don't use platform internals** to reach services: `Platform.get(...)`, `registry[...]`, delegates. The one current exception is resuming a flow (see section 6).
+14. **Don't use platform internals** to reach services: `Platform.get(...)`, `registry[...]`, delegates. Resume a flow with `trigger.context.flows().resume(...)`, run a pipeline with `trigger.context.pipeline(name).run(...)`.
 15. **External applications go through connectors.** Credentials are `$vault` references in the connector's `parameters`. Connector events reach your code through `route.connector(name).event(type)`, never through a hand-written HTTP route. Use the provider's memory type (`slack-memory`) in development and tests.
 16. **MCP exposes handlers you list, never everything.** List each tool under `mcps[].services[].handlers` with a description that says what it changes. Destructive operations stay out unless a human asked for them.
 
@@ -276,7 +276,7 @@ connectors:
 
   If the reviewer's view is hard to write, the change is too big or goes around the platform.
 
-## 6. Known gaps (as of this draft)
+## 6. Known gaps (as of 0.9.6)
 
 These are platform limitations. Work around them as described, and mention them in the reviewer's view.
 
@@ -287,14 +287,16 @@ These are platform limitations. Work around them as described, and mention them 
 - **Secret names must work in every backend.** Azure Key Vault allows only letters, digits and dashes: use `practice-database`, not `databases/practice`.
 - **A connector's `useHttp` mounts only its event intake** (`/connectors/<name>/events`). Its operations are handlers of a service named like the connector: they're reachable over HTTP only with an `https[].services` entry for it. The samples do that for `slack-memory`'s `outbox` and `inject` on a development server. Don't do it in production without `auths`.
 - **Connector routes are delivered through a queue.** The service with `route.connector(...)` needs an `mqs[].use` entry, like any queue route.
-- **Descriptions of a domain's entities and fields don't reach GraphQL.** They're in the ontology projection and the MCP resources only.
-- **Resuming a flow** has no public entry point yet. Use `Platform.get<Flows>('flows').resume({ event, correlation, payload })` from a handler, and nothing else from `Platform.get`.
+- **GraphQL puts handlers under `Query`**, even with side effects. List only read-only handlers in `graphqls.services`. Generated operations, handlers and inverse relationships have no descriptions; the domain's types and fields do.
+- **`/health` includes readiness** (journals, artifacts, policy bundles, providers). Use it as the readiness probe, never as liveness: a liveness probe on it restarts a pod in a loop.
+- **No built-in rate limit.** Count with `kv().…increment()` on a shared KV (`redis`, `memcached`) and answer `trigger.tooManyRequests(...)`, or limit at the ingress.
+- **Journal checkpoint keys live in the process** (no HSM signer yet). In production the journal says so in `inspect().journals[].risks`. Keep the keys in the vault and exports with the auditors.
 
 ## 7. Where to look
 
 1. **This file.**
 2. **The tutorial samples:** `appointment-reminders/steps/`. Find the step closest to your task and copy its patterns. Each step is small, tested and continues from the one before:
-   services 00–07, model, GraphQL, ontology and MCP 08–13, data hub 14–19, connectors 20, operations and secrets 21–23, processes and identity 24–26.
+   services 00–07, model, GraphQL, ontology and MCP 08–13, data hub 14–19, connectors 20, operations and secrets 21–23, processes and identity 24–26, policies, journals and post-quantum 27–29.
 3. **The docs:** https://3flows.github.io/platform-docs/, especially *Core concepts* and the *Configuration reference*.
 4. **The public types** of `@3flows/platform` (`.d.ts` files) for exact signatures.
 5. **The platform's own tests** for usage of features the samples don't cover.
