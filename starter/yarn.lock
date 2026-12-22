@@ -5,9 +5,9 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@3flows/platform@npm:0.10.0-next.1":
-  version: 0.10.0-next.1
-  resolution: "@3flows/platform@npm:0.10.0-next.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0-next.1%2Fd500c2bfe6c27ef8efc951f48c3f75bc4af30577"
+"@3flows/platform@npm:0.10.0-next.2":
+  version: 0.10.0-next.2
+  resolution: "@3flows/platform@npm:0.10.0-next.2::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0-next.2%2F3294383d0880a19215777da5a44d2e483d165f4d"
   dependencies:
     "@apollo/server": "npm:^6.0.1"
     "@as-integrations/express5": "npm:^2.0.0"
@@ -76,7 +76,7 @@ __metadata:
     platform-journal: dist/src/journals/cli.js
     platform-policy-bundle: dist/src/policies/bundles/cli.js
     platform-tenant: dist/src/tenants/cli.js
-  checksum: 10c0/caf7837eab454461937abc0b2007a07df12ca1cc39f7a997c2c03242803e1dac6fc36125bdd3dbbab2765fee21d8feb50d4fbc5d63814a1360e6dfe3d8114014
+  checksum: 10c0/130eaf4e889bbee0d9b9fdb9780827db13ca16be05b2477388902e028c363cb59b0b0db00c90cebd2293b7ede3cbad677e80f41efedaa1470fa05aca81ef71c7
   languageName: node
   linkType: hard
 
@@ -3343,7 +3343,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "my-platform-app@workspace:."
   dependencies:
-    "@3flows/platform": "npm:0.10.0-next.1"
+    "@3flows/platform": "npm:0.10.0-next.2"
     "@types/node": "npm:^24.0.0"
     typescript: "npm:^6.0.3"
   languageName: unknown
