@@ -35,7 +35,7 @@ async function eventually(check: () => Promise<boolean>, timeoutMs = 2000) {
 }
 
 function layer(db: string, collection: string) {
-    return Platform.get<Service>('DataExchangeService').doc().db(db).collection(collection).find({}).all<any>();
+    return Platform.runtime().get<Service>('DataExchangeService').doc().db(db).collection(collection).find({}).all<any>();
 }
 
 describe('Step 18: medallion layers and lineage', () => {
@@ -100,7 +100,7 @@ describe('Step 18: medallion layers and lineage', () => {
     });
 
     test('lineage answers: where do customers come from?', async () => {
-        await Platform.get<Service>('AppointmentsService')
+        await Platform.runtime().get<Service>('AppointmentsService')
             .mq()
             .queue('crm-customers')
             .send({ fullName: 'Katherine Johnson', phone: '+15550000005' });

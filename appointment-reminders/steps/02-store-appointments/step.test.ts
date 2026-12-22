@@ -28,7 +28,7 @@ describe('Step 02: store appointments in docs', () => {
     });
 
     test('appointments are stored in the docs store', async () => {
-        const docs = await Platform.get<any>('AppointmentsService').doc().collection('appointments').find({}).all();
+        const docs = await Platform.runtime().get<any>('AppointmentsService').doc().collection('appointments').find({}).all();
         assert.equal(docs.length, 1);
     });
 });

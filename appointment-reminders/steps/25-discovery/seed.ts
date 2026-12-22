@@ -3,8 +3,8 @@ import type { PatientRow } from './pipelines.js';
 
 /** The memory database of the partner practice starts empty. These patients make the sample runnable. */
 export async function seedPractice(): Promise<void> {
-    const sqls = Platform.get<SQLs>('sqls');
-    const practice = Platform.get<SQL>(sqls.registry['practice']);
+    const sqls = Platform.runtime().get<SQLs>('sqls');
+    const practice = Platform.runtime().get<SQL>(sqls.registry['practice']);
 
     await practice
         .table<PatientRow>('patients')

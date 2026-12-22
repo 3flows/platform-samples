@@ -63,7 +63,7 @@ describe('Step 12: the domain as an ontology', () => {
     test('GraphQL mutations respect the key too: adding a known customer updates it', async () => {
         await post(`${base}/bookAppointment`, { name: 'Ada', phone: '+15550000001', at: inHours(50) });
         const response = await post(`${base}/graphql`, {
-            query: 'mutation { addCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id } }'
+            query: 'mutation { addCustomer: createCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id: id } }'
         });
         assert.equal(response.errors, undefined);
 

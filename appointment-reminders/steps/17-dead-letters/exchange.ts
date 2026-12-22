@@ -14,29 +14,33 @@ export type DeadLetter = t.infer<typeof DeadLetter>;
 
 @Register()
 export class DataExchangeService extends Service {
-    handlers = () => [
-        // Records the pipelines could not process, newest first, with the input as it arrived.
-        handler('deadLetters', t.object({}).optional(), t.array(DeadLetter), async (_input, trigger) => {
-            const deadLetters = await trigger.context
-                .doc()
-                .db('datahub')
-                .collection('dead_letters')
-                .find({})
-                .sort({ createdAt: -1 })
-                .all<any>();
-
-            await trigger.ok(
-                deadLetters.map(({ pipeline, runId, stage, input, error, createdAt }) => ({
-                    pipeline,
-                    runId,
-                    stage,
-                    input,
-                    error: error.message,
-                    createdAt
-                }))
-            );
-        })
-    ];
+    handlers() {
+        return [
+            // Records the pipelines could not process, newest first, with the input as it arrived.
+            handler('deadLetters')
+                .input(t.object({}).optional())
+                .output(t.array(DeadLetter))
+                .changes()
+                .do(async (_input, { context }) => {
+                    const deadLetters = await context
+                        .doc()
+                        .db('datahub')
+                        .collection('dead_letters')
+                        .find({})
+                        .sort({ createdAt: -1 })
+                        .all<any>();
+    
+                    return deadLetters.map(({ pipeline, runId, stage, input, error, createdAt }) => ({
+                            pipeline,
+                            runId,
+                            stage,
+                            input,
+                            error: error.message,
+                            createdAt
+                        }));
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();
@@ -49,7 +53,7 @@ export class DataExchangeService extends Service {
                 new RecordCSVTransformer({ delimiter: ';' }),
                 (error) => error && trigger.context.log().stack(`Export failed: ${error.message}`).error()
             );
-            trigger.setReadble(csv, { mimeType: 'text/csv' });
+            trigger.setReadable(csv, { mimeType: 'text/csv' });
             await trigger.ok();
         });
 

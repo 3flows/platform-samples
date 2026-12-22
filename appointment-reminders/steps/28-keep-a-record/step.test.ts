@@ -64,7 +64,7 @@ describe('Step 28: keep a record', () => {
     });
 
     test('every entry is signed by the service, and a checkpoint by both keys', async () => {
-        const journal = Platform.get<Service>('AppointmentsService').journal('appointments');
+        const journal = Platform.runtime().get<Service>('AppointmentsService').journal('appointments');
         const [first] = await journal.read();
         assert.equal(first.entry.producer.algorithm, 'EdDSA');
         assert.ok(first.entry.producerSignature);
@@ -79,7 +79,7 @@ describe('Step 28: keep a record', () => {
     });
 
     test('no update, no delete: the journal has none', () => {
-        const journal = Platform.get<Service>('AppointmentsService').journal('appointments') as unknown as Record<string, unknown>;
+        const journal = Platform.runtime().get<Service>('AppointmentsService').journal('appointments') as unknown as Record<string, unknown>;
         for (const operation of ['update', 'delete', 'remove', 'set']) assert.equal(journal[operation], undefined);
     });
 });

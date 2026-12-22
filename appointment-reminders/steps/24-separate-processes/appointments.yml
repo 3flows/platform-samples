@@ -1,3 +1,10 @@
+schema: 1
+tenants:
+  type: memory
+  level: P1
+  app: appointments
+  tenants:
+    - { id: 01a29f8a-a5d5-7d41-8d69-23edc584e238, name: "appointments" }
 name: appointments
 
 services:
@@ -40,7 +47,7 @@ https:
       - name: ReceptionService
         basepath: /reception
     # Built-in endpoints. Listing them replaces the defaults.
-    wellknown:
+    wellKnown:
       - type: ping
         url: ping
       - type: health
@@ -49,7 +56,7 @@ https:
         url: openapi.json
       - type: metrics
         url: metrics
-        disabled: true # scraped through a separate, internal port in production
+        enabled: false # scraped through a separate, internal port in production
 
   # Slack's side of the app: the connector's inbound events and, with slack-memory, its outbox and inject.
   - name: slack
@@ -111,7 +118,7 @@ timers:
   - service: AppointmentsService
     name: reminders
     cron: '0 * * * * *' # every minute, so you can watch it locally
-    runImmediatly: false
+    runImmediately: false
 
 # GraphQL on the same HTTP server: generated from the domain, plus the service handlers.
 graphqls:
@@ -130,7 +137,7 @@ admins:
     useHttp: api
     path: /admin
     enabled: true
-    readonly: true
+    readOnly: true
 
 # The domain, projected as an ontology: what the concepts mean, for people, catalogs and agents.
 ontologies:

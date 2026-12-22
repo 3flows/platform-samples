@@ -15,8 +15,8 @@ export async function post<T = any>(url: string, body: unknown = {}): Promise<T>
 
 /** Messages delivered to a phone number by the in-memory SMS provider of this process. */
 export function sentSms(phone: string): SMSMessage[] {
-    const smss = Platform.get<SMSs>('smss');
-    const sms = Platform.get<{ mailbox(address: string): { messages: SMSMessage[] } }>(smss.registry['DEFAULT']);
+    const smss = Platform.runtime().get<SMSs>('smss');
+    const sms = Platform.runtime().get<{ mailbox(address: string): { messages: SMSMessage[] } }>(smss.registry['DEFAULT']);
     return sms.mailbox(phone).messages;
 }
 

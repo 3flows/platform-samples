@@ -27,7 +27,7 @@ const batch = {
 };
 
 function flowRun(runId: string) {
-    return Platform.get<Service>('ReceptionService').doc().db('datahub').collection('flow_runs').by(runId).get<any>();
+    return Platform.runtime().get<Service>('ReceptionService').doc().db('datahub').collection('flow_runs').by(runId).get<any>();
 }
 
 describe('Step 19: flows', () => {

@@ -44,8 +44,8 @@
     "step:29": "yarn build && node dist/steps/29-post-quantum/main.js"
   },
   "dependencies": {
-    "@3flows/connectors-slack": "next",
-    "@3flows/platform": "^0.9.6"
+    "@3flows/connectors-slack": "0.2.0-next.13",
+    "@3flows/platform": "0.10.0-next.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

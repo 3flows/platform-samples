@@ -59,7 +59,7 @@ Copy it, or follow the [setup page](https://3flows.github.io/platform-docs/docs/
 ## Run
 
 You need Node.js 24+, Corepack (it ships with Node.js) and access to the 3flows repositories on GitHub.
-The platform comes from GitHub Packages (`@3flows/platform`, version 0.9.6), which needs a GitHub token with `read:packages`.
+The platform comes from GitHub Packages (`@3flows/platform`, version `0.10.0-next.1`, the 0.10 preview), which needs a GitHub token with `read:packages`.
 
 ```sh
 corepack enable

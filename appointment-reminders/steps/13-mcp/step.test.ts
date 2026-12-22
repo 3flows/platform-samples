@@ -63,7 +63,7 @@ describe('Step 13: an assistant through MCP', () => {
     test('GraphQL mutations respect the key too: adding a known customer updates it', async () => {
         await post(`${base}/bookAppointment`, { name: 'Ada', phone: '+15550000001', at: inHours(50) });
         const response = await post(`${base}/graphql`, {
-            query: 'mutation { addCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id } }'
+            query: 'mutation { addCustomer: createCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id: id } }'
         });
         assert.equal(response.errors, undefined);
 
@@ -124,7 +124,7 @@ describe('Step 13: an assistant through MCP', () => {
     test('invalid tool input is refused without leaking details', async () => {
         const { result } = await mcp('tools/call', { name: 'book_appointment', arguments: { name: 'Grace', at: 'tomorrow' } });
         assert.equal(result.isError, true);
-        assert.equal(result.content[0].text, 'Tool call failed: invalid input');
+        assert.equal(result.content[0].text, 'INVALID_INPUT: Invalid input for MCP tool book_appointment');
     });
 
     test('the assistant can read what a concept means before it acts', async () => {

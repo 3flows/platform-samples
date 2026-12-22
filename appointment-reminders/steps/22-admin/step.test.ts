@@ -29,7 +29,7 @@ describe('Step 22: look inside with the admin API', () => {
     test('summary shows a running, read-only platform', async () => {
         const summary = await get('summary');
         assert.equal(summary.running, true);
-        assert.equal(summary.readonly, true);
+        assert.equal(summary.readOnly, true);
         assert.equal(summary.reloadEnabled, false);
     });
 

@@ -49,19 +49,20 @@ If nothing in this table fits, stop and ask the human. Don't invent a new mechan
 1. **Import only from `@3flows/platform`.** Never from `dist/...` or internal paths.
 2. **Use Yarn** (`packageManager: yarn@4.18.0`, `nodeLinker: node-modules`). Start new projects from `starter/`.
 3. **No infrastructure SDKs or drivers in application code.** No `mongodb`, `pg`, `redis`, `amqplib`, `twilio`, `@aws-sdk/*`. The platform owns them.
-4. **Reach infrastructure through `trigger.context`** (or `this.doc()`, `this.kv()`, … inside a service). Never construct providers yourself.
+4. **Reach infrastructure through the context**: a handler's `call.context` (`.do(async (input, { context }) => …)`), a route's `trigger.context`, or `this.doc()`, `this.kv()`, … inside a service. Never construct providers yourself.
 5. **Code says *what*. YAML says *where* and *with what*.** Ports, providers (`memory`, `mongo`, `postgres`, …), connection strings, schedules, which services run in which process: all YAML. Secrets come from a vault: `connectionString: { $vault: { path: mongo, key: connectionString } }`. Environment variables (`${{ … }}`) are for settings that aren't secret, and for bootstrapping the vault itself.
 6. **Every class used in YAML has `@Register()`**, and its module is imported by `main.ts`.
-7. **Every handler has input and output schemas** built with `t` (Zod). Handlers without input use `t.object({}).optional()`.
-8. **Answer with `trigger.ok(...)`**, exactly once.
+7. **Every handler is `handler(name)…do(fn)`** (Platform 0.10), with input and output schemas built with `t` (Zod), and says what it does: `.reads()`, `.changes()` or `.destroys()`. Handlers without input leave `.input` out.
+8. **Return the answer** from `do`. A failure the caller can act on is declared (`.errors({ SLOT_TAKEN: 409 })`) and raised with `call.fail('SLOT_TAKEN')`.
 9. **Services call each other by name** through `service(...)`. They never import each other. Where a service runs is decided in YAML (`remotes`, `discovery`), not in code.
 10. **Identity belongs in the domain.** If two records should be "the same", declare a natural key. Normalize key fields (phone numbers, e-mail case) *before* they reach the entity.
 11. **Pipelines go in `pipelines.register`, flows in `flows.register`**, not in `services`. Their HTTP triggers are exposed through `https` like any other service. Queue triggers need an `mqs[].use` entry.
 12. **Mapping is data.** Put mappings from external formats into their own file (`legacy.ts`, `crm.ts`) as `EntityTarget[]` or small pure functions. Reviewers read these closely.
 13. **Development and tests use `memory` providers.** Every provider type must be switchable in YAML without code changes.
-14. **Don't use platform internals** to reach services: `Platform.get(...)`, `registry[...]`, delegates. Resume a flow with `trigger.context.flows().resume(...)`, run a pipeline with `trigger.context.pipeline(name).run(...)`.
+14. **Don't use platform internals** to reach services: `Platform.get(...)`, `registry[...]`, delegates. Resume a flow with `context.flows().resume(...)`, run a pipeline with `context.pipeline(name).run(...)`.
 15. **External applications go through connectors.** Credentials are `$vault` references in the connector's `parameters`. Connector events reach your code through `route.connector(name).event(type)`, never through a hand-written HTTP route. Use the provider's memory type (`slack-memory`) in development and tests.
 16. **MCP exposes handlers you list, never everything.** List each tool under `mcps[].services[].handlers` with a description that says what it changes. Destructive operations stay out unless a human asked for them.
+17. **Every configuration starts with `schema: 1` and has `tenants`.** The samples serve one customer: a catalog of one tenant, and the code knows nothing of tenants. Several customers are configuration (a `claim`, a catalog), never a `customerId` filtered by hand.
 
 ## 3. The shapes to copy
 
@@ -72,14 +73,20 @@ import { Register, Route, Service, handler, t } from '@3flows/platform';
 
 @Register()
 export class AppointmentsService extends Service {
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async (input, trigger) => {
-            const { mq } = trigger.context;
-            const appointment = await Appointments.create(/* … */);
-            await mq().queue('appointment-booked').send(appointment);
-            await trigger.ok(appointment);
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .describe('Books an appointment and confirms it by SMS')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async (input, { context }) => {
+                    const appointment = await Appointments.create(/* … */);
+                    await context.mq().queue('appointment-booked').send(appointment);
+                    return appointment;
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();
@@ -276,7 +283,7 @@ connectors:
 
   If the reviewer's view is hard to write, the change is too big or goes around the platform.
 
-## 6. Known gaps (as of 0.9.6)
+## 6. Known gaps (as of 0.10.0-next.1)
 
 These are platform limitations. Work around them as described, and mention them in the reviewer's view.
 
@@ -287,9 +294,9 @@ These are platform limitations. Work around them as described, and mention them 
 - **Secret names must work in every backend.** Azure Key Vault allows only letters, digits and dashes: use `practice-database`, not `databases/practice`.
 - **A connector's `useHttp` mounts only its event intake** (`/connectors/<name>/events`). Its operations are handlers of a service named like the connector: they're reachable over HTTP only with an `https[].services` entry for it. The samples do that for `slack-memory`'s `outbox` and `inject` on a development server. Don't do it in production without `auths`.
 - **Connector routes are delivered through a queue.** The service with `route.connector(...)` needs an `mqs[].use` entry, like any queue route.
-- **GraphQL puts handlers under `Query`**, even with side effects. List only read-only handlers in `graphqls.services`. Generated operations, handlers and inverse relationships have no descriptions; the domain's types and fields do.
+- **GraphQL descriptions**: generated operations, handlers' arguments and inverse relationships have none; the domain's types and fields do. (A handler is a `Query` when it `.reads()`, a `Mutation` otherwise.)
 - **`/health` includes readiness** (journals, artifacts, policy bundles, providers). Use it as the readiness probe, never as liveness: a liveness probe on it restarts a pod in a loop.
-- **No built-in rate limit.** Count with `kv().…increment()` on a shared KV (`redis`, `memcached`) and answer `trigger.tooManyRequests(...)`, or limit at the ingress.
+- **No built-in rate limit.** Count with `kv().…increment()` on a shared KV (`redis`, `memcached`) and answer `call.tooManyRequests(seconds)`, or limit at the ingress.
 - **Journal checkpoint keys live in the process** (no HSM signer yet). In production the journal says so in `inspect().journals[].risks`. Keep the keys in the vault and exports with the auditors.
 
 ## 7. Where to look
@@ -303,3 +310,4 @@ These are platform limitations. Work around them as described, and mention them 
 6. The platform source only to confirm a behavior. Never copy internals from it.
 
 If the right way to do something isn't covered here, ask the human rather than improvising. The answer probably belongs in this file.
+- **No tenant lifecycle in Platform.** Forgetting a customer's data or moving it to another cell is the control plane's, not a handler's.

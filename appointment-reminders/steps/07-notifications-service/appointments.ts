@@ -26,26 +26,40 @@ async function sendDueReminders({ doc, kv, service }: TriggerContext): Promise<n
 
 @Register()
 export class AppointmentsService extends Service {
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async (input, trigger) => {
-            const { doc, service } = trigger.context;
-            const appointment: Appointment = { id: randomUUID(), ...input };
-
-            await doc().collection('appointments').by(appointment.id).set(appointment);
-            await service('NotificationsService').method('appointmentBooked').input(appointment).call();
-
-            await trigger.ok(appointment);
-        }),
-
-        handler('listAppointments', t.object({}).optional(), t.array(Appointment), async (_input, trigger) => {
-            const appointments = await trigger.context.doc().collection('appointments').find({}).all<Appointment>();
-            await trigger.ok(appointments);
-        }),
-
-        handler('sendDueReminders', t.object({}).optional(), t.object({ sent: t.number() }), async (_input, trigger) => {
-            await trigger.ok({ sent: await sendDueReminders(trigger.context) });
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async (input, { context }) => {
+                    const { doc, service } = context;
+                    const appointment: Appointment = { id: randomUUID(), ...input };
+    
+                    await doc().collection('appointments').by(appointment.id).set(appointment);
+                    await service('NotificationsService').method('appointmentBooked').input(appointment).call();
+    
+                    return appointment;
+                }),
+    
+            handler('listAppointments')
+                .input(t.object({}).optional())
+                .output(t.array(Appointment))
+                .reads()
+                .do(async (_input, { context }) => {
+                    const appointments = await context.doc().collection('appointments').find({}).all<Appointment>();
+                    return appointments;
+                }),
+    
+            handler('sendDueReminders')
+                .input(t.object({}).optional())
+                .output(t.object({ sent: t.number() }))
+                .changes()
+                .do(async (_input, { context }) => {
+                    return { sent: await sendDueReminders(context) };
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();

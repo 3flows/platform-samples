@@ -36,16 +36,22 @@ const save = () =>
 
 @Register()
 export class DataExchangeService extends Service {
-    handlers = () => [
-        // CSV text → rows → customers and appointments → saved.
-        handler('importAppointments', ImportAppointments, ImportReport, async ({ csv }, trigger) => {
-            const toEntities = entitiesTransformer<LegacyRow>(fromLegacyRow);
-
-            await pipeline(Readable.from([Buffer.from(csv)]), new CSVTransformer({ delimiter: ';' }), toEntities, save());
-
-            await trigger.ok(toEntities.report);
-        })
-    ];
+    handlers() {
+        return [
+            // CSV text → rows → customers and appointments → saved.
+            handler('importAppointments')
+                .input(ImportAppointments)
+                .output(ImportReport)
+                .changes()
+                .do(async ({ csv }) => {
+                    const toEntities = entitiesTransformer<LegacyRow>(fromLegacyRow);
+    
+                    await pipeline(Readable.from([Buffer.from(csv)]), new CSVTransformer({ delimiter: ';' }), toEntities, save());
+    
+                    return toEntities.report;
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();
@@ -58,7 +64,7 @@ export class DataExchangeService extends Service {
                 new RecordCSVTransformer({ delimiter: ';' }),
                 (error) => error && trigger.context.log().stack(`Export failed: ${error.message}`).error()
             );
-            trigger.setReadble(csv, { mimeType: 'text/csv' });
+            trigger.setReadable(csv, { mimeType: 'text/csv' });
             await trigger.ok();
         });
 

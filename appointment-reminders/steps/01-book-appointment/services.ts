@@ -15,15 +15,25 @@ export class AppointmentsService extends Service {
     // Problem: this list lives in memory of this one instance and is lost on restart.
     appointments: Appointment[] = [];
 
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async (input, trigger) => {
-            const appointment = { id: randomUUID(), ...input };
-            this.appointments.push(appointment);
-            await trigger.ok(appointment);
-        }),
-
-        handler('listAppointments', t.object({}).optional(), t.array(Appointment), async (_input, trigger) => {
-            await trigger.ok(this.appointments);
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async (input) => {
+                    const appointment = { id: randomUUID(), ...input };
+                    this.appointments.push(appointment);
+                    return appointment;
+                }),
+    
+            handler('listAppointments')
+                .input(t.object({}).optional())
+                .output(t.array(Appointment))
+                .reads()
+                .do(async () => {
+                    return this.appointments;
+                })
+        ];
+    }
 }

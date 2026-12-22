@@ -31,7 +31,7 @@ describe('Step 06: confirm asynchronously through a queue', () => {
         assert.equal(booked.name, 'Bob');
         assert.equal((await fetch('http://127.0.0.1:3000/health')).status, 200);
 
-        const failed = await Platform.get<Service>('AppointmentsService').doc().collection('failed_confirmations').find({}).all<any>();
+        const failed = await Platform.runtime().get<Service>('AppointmentsService').doc().collection('failed_confirmations').find({}).all<any>();
         assert.equal(failed.length, 1);
         assert.equal(failed[0].appointment.name, 'Bob');
         assert.equal(failed[0].attempts, 3);

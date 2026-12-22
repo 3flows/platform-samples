@@ -42,47 +42,66 @@ async function sendDueReminders({ kv, service }: TriggerContext): Promise<number
 
 @Register()
 export class AppointmentsService extends Service {
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async ({ name, phone, at }, trigger) => {
-            // The phone number identifies the customer: same phone, same customer. No lookup needed.
-            const customer = await Customers.create({ name, phone });
-
-            // Customer and time identify the appointment, so booking twice returns the same appointment.
-            const id = Appointments.identify({ customer: customer.reference(), at })!;
-            const existing = await Appointments.findById(id);
-            if (existing) return trigger.ok(await toAppointment(existing));
-
-            const appointment = await toAppointment(await Appointments.create({ at, customer: customer.reference() }));
-            await trigger.context.service('NotificationsService').method('appointmentBooked').input(appointment).call();
-            await trigger.ok(appointment);
-        }),
-
-        // Whether it may be cancelled is not decided here: the policy decides, the handler does what it says.
-        handler('cancelAppointment', CancelAppointment, Cancelled, async ({ id }, trigger) => {
-            const found = await Appointments.findById(id);
-            if (!found) return trigger.notFound(`There is no appointment ${id}`);
-            const appointment = await toAppointment(found);
-
-            await this.policy('appointments')
-                .from(trigger) // who asks, from their token (nobody yet: the app has no login)
-                .action('appointment.cancel')
-                .resource({ type: 'appointment', id, hoursAhead: (new Date(appointment.at).getTime() - Date.now()) / HOUR })
-                .fulfils('notify-customer') // the obligations this handler carries out
-                .authorize(); // anything but a permit: 403, with the policy's code
-
-            await found.delete();
-            await trigger.context.service('NotificationsService').method('appointmentCancelled').input(appointment).call();
-            await trigger.ok({ id, cancelled: true });
-        }),
-
-        handler('listAppointments', t.object({}).optional(), t.array(Appointment), async (_input, trigger) => {
-            await trigger.ok(await listAppointments());
-        }),
-
-        handler('sendDueReminders', t.object({}).optional(), t.object({ sent: t.number() }), async (_input, trigger) => {
-            await trigger.ok({ sent: await sendDueReminders(trigger.context) });
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async ({ name, phone, at }, { context }) => {
+                    // The phone number identifies the customer: same phone, same customer. No lookup needed.
+                    const customer = await Customers.create({ name, phone });
+    
+                    // Customer and time identify the appointment, so booking twice returns the same appointment.
+                    const id = Appointments.identify({ customer: customer.reference(), at })!;
+                    const existing = await Appointments.findById(id);
+                    if (existing) return await toAppointment(existing);
+    
+                    const appointment = await toAppointment(await Appointments.create({ at, customer: customer.reference() }));
+                    await context.service('NotificationsService').method('appointmentBooked').input(appointment).call();
+                    return appointment;
+                }),
+    
+            // Whether it may be cancelled is not decided here: the policy decides, the handler does what it says.
+            handler('cancelAppointment')
+                .input(CancelAppointment)
+                .output(Cancelled)
+                .changes()
+                .errors({ NOT_FOUND: 404 })
+                .do(async ({ id }, call) => {
+                    const found = await Appointments.findById(id);
+                    if (!found) return call.fail('NOT_FOUND', `There is no appointment ${id}`);
+                    const appointment = await toAppointment(found);
+    
+                    await this.policy('appointments')
+                        .from(call) // who asks, from their token (nobody yet: the app has no login)
+                        .action('appointment.cancel')
+                        .resource({ type: 'appointment', id, hoursAhead: (new Date(appointment.at).getTime() - Date.now()) / HOUR })
+                        .fulfils('notify-customer') // the obligations this handler carries out
+                        .authorize(); // anything but a permit: 403, with the policy's code
+    
+                    await found.delete();
+                    await call.context.service('NotificationsService').method('appointmentCancelled').input(appointment).call();
+                    return { id, cancelled: true };
+                }),
+    
+            handler('listAppointments')
+                .input(t.object({}).optional())
+                .output(t.array(Appointment))
+                .reads()
+                .do(async () => {
+                    return await listAppointments();
+                }),
+    
+            handler('sendDueReminders')
+                .input(t.object({}).optional())
+                .output(t.object({ sent: t.number() }))
+                .changes()
+                .do(async (_input, { context }) => {
+                    return { sent: await sendDueReminders(context) };
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();

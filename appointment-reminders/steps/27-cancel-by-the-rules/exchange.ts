@@ -35,73 +35,81 @@ export type LineageWrite = t.infer<typeof LineageWrite>;
 
 @Register()
 export class DataExchangeService extends Service {
-    handlers = () => [
-        // Every pipeline run: when, which pipeline, and how it went.
-        handler('pipelineRuns', t.object({}).optional(), t.array(PipelineRun), async (_input, trigger) => {
-            const runs = await trigger.context
-                .doc()
-                .db('datahub')
-                .collection('lineage_runs')
-                .find({})
-                .sort({ startedAt: -1 })
-                .all<any>();
-
-            await trigger.ok(
-                runs.map(({ _id, pipeline, status, startedAt, report }) => ({
-                    runId: _id,
-                    pipeline,
-                    status,
-                    startedAt,
-                    written: report.written,
-                    invalid: report.invalid,
-                    deadLettered: report.deadLettered
-                }))
-            );
-        }),
-
-        // Where does the data of an asset come from? Every write into it, with the pipeline and its sources.
-        handler('lineage', LineageQuery, t.array(LineageWrite), async ({ asset }, trigger) => {
-            const writes = await trigger.context
-                .doc()
-                .db('datahub')
-                .collection('lineage_events')
-                .find({ operation: 'write', 'output.id': asset })
-                .sort({ timestamp: -1 })
-                .all<any>();
-
-            await trigger.ok(
-                writes.map(({ pipeline, runId, timestamp, input, records }) => ({
-                    pipeline,
-                    runId,
-                    timestamp,
-                    from: input.map((source: { id: string }) => source.id),
-                    written: records.written
-                }))
-            );
-        }),
-
-        // Records the pipelines could not process, newest first, with the input as it arrived.
-        handler('deadLetters', t.object({}).optional(), t.array(DeadLetter), async (_input, trigger) => {
-            const deadLetters = await trigger.context
-                .doc()
-                .db('datahub')
-                .collection('dead_letters')
-                .find({})
-                .sort({ createdAt: -1 })
-                .all<any>();
-
-            await trigger.ok(
-                deadLetters.map(({ pipeline, runId, stage, input, error, createdAt }) => ({
-                    pipeline,
-                    runId,
-                    stage,
-                    input,
-                    error: error.message,
-                    createdAt
-                }))
-            );
-        })
-    ];
+    handlers() {
+        return [
+            // Every pipeline run: when, which pipeline, and how it went.
+            handler('pipelineRuns')
+                .input(t.object({}).optional())
+                .output(t.array(PipelineRun))
+                .changes()
+                .do(async (_input, { context }) => {
+                    const runs = await context
+                        .doc()
+                        .db('datahub')
+                        .collection('lineage_runs')
+                        .find({})
+                        .sort({ startedAt: -1 })
+                        .all<any>();
+    
+                    return runs.map(({ _id, pipeline, status, startedAt, report }) => ({
+                            runId: _id,
+                            pipeline,
+                            status,
+                            startedAt,
+                            written: report.written,
+                            invalid: report.invalid,
+                            deadLettered: report.deadLettered
+                        }));
+                }),
+    
+            // Where does the data of an asset come from? Every write into it, with the pipeline and its sources.
+            handler('lineage')
+                .input(LineageQuery)
+                .output(t.array(LineageWrite))
+                .changes()
+                .do(async ({ asset }, { context }) => {
+                    const writes = await context
+                        .doc()
+                        .db('datahub')
+                        .collection('lineage_events')
+                        .find({ operation: 'write', 'output.id': asset })
+                        .sort({ timestamp: -1 })
+                        .all<any>();
+    
+                    return writes.map(({ pipeline, runId, timestamp, input, records }) => ({
+                            pipeline,
+                            runId,
+                            timestamp,
+                            from: input.map((source: { id: string }) => source.id),
+                            written: records.written
+                        }));
+                }),
+    
+            // Records the pipelines could not process, newest first, with the input as it arrived.
+            handler('deadLetters')
+                .input(t.object({}).optional())
+                .output(t.array(DeadLetter))
+                .changes()
+                .do(async (_input, { context }) => {
+                    const deadLetters = await context
+                        .doc()
+                        .db('datahub')
+                        .collection('dead_letters')
+                        .find({})
+                        .sort({ createdAt: -1 })
+                        .all<any>();
+    
+                    return deadLetters.map(({ pipeline, runId, stage, input, error, createdAt }) => ({
+                            pipeline,
+                            runId,
+                            stage,
+                            input,
+                            error: error.message,
+                            createdAt
+                        }));
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();
@@ -114,7 +122,7 @@ export class DataExchangeService extends Service {
                 new RecordCSVTransformer({ delimiter: ';' }),
                 (error) => error && trigger.context.log().stack(`Export failed: ${error.message}`).error()
             );
-            trigger.setReadble(csv, { mimeType: 'text/csv' });
+            trigger.setReadable(csv, { mimeType: 'text/csv' });
             await trigger.ok();
         });
 

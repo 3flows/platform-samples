@@ -55,7 +55,7 @@ describe('Step 10: GraphQL from the domain', () => {
 
     test('generated mutations write through the same entities', async () => {
         const { addCustomer } = await graphql(`mutation {
-            addCustomer(input: { name: "Cleo", phone: "+15550000003" }) { _id name }
+            addCustomer: createCustomer(input: { name: "Cleo", phone: "+15550000003" }) { _id: id name }
         }`);
         assert.equal(addCustomer.name, 'Cleo');
 
@@ -65,7 +65,7 @@ describe('Step 10: GraphQL from the domain', () => {
 
     test('the catch: the generated mutation knows nothing about the lookup in bookAppointment', async () => {
         // Ada booked through the API. The front end adds her again through GraphQL, with her full name.
-        await graphql(`mutation { addCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id } }`);
+        await graphql(`mutation { addCustomer: createCustomer(input: { name: "Ada Lovelace", phone: "+15550000001" }) { _id: id } }`);
 
         const adas = await Customers.find({ phone: '+15550000001' }).all();
         assert.equal(adas.length, 2); // two customers with one phone number – the next chapter fixes this

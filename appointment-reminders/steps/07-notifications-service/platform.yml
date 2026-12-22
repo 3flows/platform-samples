@@ -1,3 +1,10 @@
+schema: 1
+tenants:
+  type: memory
+  level: P1
+  app: appointmentreminders
+  tenants:
+    - { id: 01a29f8a-a5d5-7d41-8d69-23edc584e238, name: "appointment-reminders" }
 name: appointment-reminders
 
 services:
@@ -37,4 +44,4 @@ timers:
   - service: AppointmentsService
     name: reminders
     cron: '0 * * * * *' # every minute, so you can watch it locally
-    runImmediatly: false
+    runImmediately: false

@@ -60,7 +60,6 @@ describe('Step 01: book an appointment', () => {
             params: { name: 'Bob', at: 'tomorrow' }
         });
         assert.equal(error.code, 'INVALID_INPUT');
-        const issues = JSON.parse(error.data.message);
-        assert.deepEqual(issues.map((issue: { path: string[] }) => issue.path[0]).sort(), ['at', 'phone']);
+        assert.deepEqual(error.data.errors.map((issue: { path: string }) => issue.path).sort(), ['at', 'phone']);
     });
 });

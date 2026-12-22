@@ -15,7 +15,7 @@ export class DataExchangeService extends Service {
                 new RecordCSVTransformer({ delimiter: ';' }),
                 (error) => error && trigger.context.log().stack(`Export failed: ${error.message}`).error()
             );
-            trigger.setReadble(csv, { mimeType: 'text/csv' });
+            trigger.setReadable(csv, { mimeType: 'text/csv' });
             await trigger.ok();
         });
 

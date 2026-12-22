@@ -48,7 +48,7 @@ describe('Step 24: run notifications in a separate process', () => {
     });
 
     test('NotificationsService is not running in this process', () => {
-        assert.equal(Platform.has('NotificationsService'), false);
+        assert.equal(Platform.runtime().has('NotificationsService'), false);
     });
 
     test('the Twilio secret lives in the notifications process only', () => {

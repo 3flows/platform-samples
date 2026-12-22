@@ -64,7 +64,7 @@ describe('Step 25: find services through a registry', () => {
     });
 
     test('NotificationsService is not running here, and appointments.yml has no URL for it', () => {
-        assert.equal(Platform.has('NotificationsService'), false);
+        assert.equal(Platform.runtime().has('NotificationsService'), false);
         assert.doesNotMatch(readFileSync('steps/25-discovery/appointments.yml', 'utf8'), /3001/);
     });
 

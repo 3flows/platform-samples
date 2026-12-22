@@ -36,7 +36,7 @@ function reaction(id: string, ts: string, reaction: string, user: string) {
 }
 
 function flowRun(runId: string) {
-    return Platform.get<Service>('ReceptionService').doc().db('datahub').collection('flow_runs').by(runId).get<any>();
+    return Platform.runtime().get<Service>('ReceptionService').doc().db('datahub').collection('flow_runs').by(runId).get<any>();
 }
 
 describe('Step 20: reception works in Slack', () => {
@@ -110,7 +110,7 @@ describe('Step 20: reception works in Slack', () => {
         // Ada reacts too, after Grace decided. No flow waits for that message anymore.
         assert.deepEqual(await reaction('Ev05', ts, 'x', 'U0ADA'), { ok: true, delivered: 1 });
 
-        const failed = await Platform.get<Service>('ReceptionService').doc().db('datahub').collection('failed_events').by('Ev05').get<any>();
+        const failed = await Platform.runtime().get<Service>('ReceptionService').doc().db('datahub').collection('failed_events').by('Ev05').get<any>();
         assert.equal(failed.attempts, 3);
         assert.match(failed.error.message, /No waiting flow/);
         assert.equal((await flowRun(runId)).output.by, 'U0GRACE');

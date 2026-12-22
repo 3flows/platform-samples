@@ -12,16 +12,26 @@ type Appointment = t.infer<typeof Appointment>;
 
 @Register()
 export class AppointmentsService extends Service {
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async (input, trigger) => {
-            const appointment: Appointment = { id: randomUUID(), ...input };
-            await trigger.context.doc().collection('appointments').by(appointment.id).set(appointment);
-            await trigger.ok(appointment);
-        }),
-
-        handler('listAppointments', t.object({}).optional(), t.array(Appointment), async (_input, trigger) => {
-            const appointments = await trigger.context.doc().collection('appointments').find({}).all<Appointment>();
-            await trigger.ok(appointments);
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async (input, { context }) => {
+                    const appointment: Appointment = { id: randomUUID(), ...input };
+                    await context.doc().collection('appointments').by(appointment.id).set(appointment);
+                    return appointment;
+                }),
+    
+            handler('listAppointments')
+                .input(t.object({}).optional())
+                .output(t.array(Appointment))
+                .reads()
+                .do(async (_input, { context }) => {
+                    const appointments = await context.doc().collection('appointments').find({}).all<Appointment>();
+                    return appointments;
+                })
+        ];
+    }
 }

@@ -40,30 +40,44 @@ async function sendDueReminders({ doc, kv, sms, log }: TriggerContext): Promise<
 
 @Register()
 export class AppointmentsService extends Service {
-    handlers = () => [
-        handler('bookAppointment', BookAppointment, Appointment, async (input, trigger) => {
-            const { doc, sms } = trigger.context;
-            const appointment: Appointment = { id: randomUUID(), ...input };
-
-            await doc().collection('appointments').by(appointment.id).set(appointment);
-            await sms()
-                .to(appointment.phone)
-                .body(`Hi ${appointment.name}, your appointment on ${appointment.at} is confirmed.`)
-                .send();
-
-            await trigger.ok(appointment);
-        }),
-
-        handler('listAppointments', t.object({}).optional(), t.array(Appointment), async (_input, trigger) => {
-            const appointments = await trigger.context.doc().collection('appointments').find({}).all<Appointment>();
-            await trigger.ok(appointments);
-        }),
-
-        // Lets you trigger the reminder run manually, e.g. from curl or a test.
-        handler('sendDueReminders', t.object({}).optional(), t.object({ sent: t.number() }), async (_input, trigger) => {
-            await trigger.ok({ sent: await sendDueReminders(trigger.context) });
-        })
-    ];
+    handlers() {
+        return [
+            handler('bookAppointment')
+                .input(BookAppointment)
+                .output(Appointment)
+                .changes()
+                .do(async (input, { context }) => {
+                    const { doc, sms } = context;
+                    const appointment: Appointment = { id: randomUUID(), ...input };
+    
+                    await doc().collection('appointments').by(appointment.id).set(appointment);
+                    await sms()
+                        .to(appointment.phone)
+                        .body(`Hi ${appointment.name}, your appointment on ${appointment.at} is confirmed.`)
+                        .send();
+    
+                    return appointment;
+                }),
+    
+            handler('listAppointments')
+                .input(t.object({}).optional())
+                .output(t.array(Appointment))
+                .reads()
+                .do(async (_input, { context }) => {
+                    const appointments = await context.doc().collection('appointments').find({}).all<Appointment>();
+                    return appointments;
+                }),
+    
+            // Lets you trigger the reminder run manually, e.g. from curl or a test.
+            handler('sendDueReminders')
+                .input(t.object({}).optional())
+                .output(t.object({ sent: t.number() }))
+                .changes()
+                .do(async (_input, { context }) => {
+                    return { sent: await sendDueReminders(context) };
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();

@@ -11,44 +11,61 @@ type FailedConfirmation = {
 
 @Register()
 export class NotificationsService extends Service {
-    handlers = () => [
-        // Accept the event quickly; the SMS is sent asynchronously from the queue.
-        handler('appointmentBooked', Appointment, t.object({ queued: t.boolean() }), async (appointment, trigger) => {
-            await trigger.context.mq().queue('confirmations').send(appointment);
-            await trigger.ok({ queued: true });
-        }),
-
-        // The policy obliges it: whoever cancels, the customer hears about it.
-        handler('appointmentCancelled', Appointment, t.object({ sent: t.boolean() }), async ({ name, phone, at }, trigger) => {
-            await trigger.context.sms().to(phone).body(`Hi ${name}, your appointment on ${at} is cancelled.`).send();
-            await trigger.ok({ sent: true });
-        }),
-
-        handler('sendReminder', Appointment, t.object({ sent: t.boolean() }), async ({ name, phone, at }, trigger) => {
-            await trigger.context.sms().to(phone).body(`Reminder: ${name}, your appointment is on ${at}.`).send();
-            trigger.context.log().stack(`Reminder SMS sent to ${phone}`).info();
-            await trigger.ok({ sent: true });
-        }),
-
-        // Reception reviewed a batch. The practice hears how it went.
-        handler(
-            'referralsReviewed',
-            t.object({ phone: t.string(), accepted: t.boolean(), booked: t.number(), referred: t.number() }),
-            t.object({ sent: t.boolean() }),
-            async ({ phone, accepted, booked, referred }, trigger) => {
-                const body = accepted
-                    ? `Your referrals were accepted: ${booked} of ${referred} patients are booked.`
-                    : `We can't take your ${referred} referrals at the moment. Please call reception.`;
-                await trigger.context.sms().to(phone).body(body).send();
-                await trigger.ok({ sent: true });
-            }
-        ),
-
-        // Shows what the SMS provider delivered; handy while developing with the memory provider.
-        handler('outbox', t.object({}).optional(), t.any(), async (_input, trigger) => {
-            await trigger.ok(await trigger.context.sms().info());
-        })
-    ];
+    handlers() {
+        return [
+            // Accept the event quickly; the SMS is sent asynchronously from the queue.
+            handler('appointmentBooked')
+                .input(Appointment)
+                .output(t.object({ queued: t.boolean() }))
+                .changes()
+                .do(async (appointment, { context }) => {
+                    await context.mq().queue('confirmations').send(appointment);
+                    return { queued: true };
+                }),
+    
+            // The policy obliges it: whoever cancels, the customer hears about it.
+            handler('appointmentCancelled')
+                .input(Appointment)
+                .output(t.object({ sent: t.boolean() }))
+                .changes()
+                .do(async ({ name, phone, at }, { context }) => {
+                    await context.sms().to(phone).body(`Hi ${name}, your appointment on ${at} is cancelled.`).send();
+                    return { sent: true };
+                }),
+    
+            handler('sendReminder')
+                .input(Appointment)
+                .output(t.object({ sent: t.boolean() }))
+                .changes()
+                .do(async ({ name, phone, at }, { context }) => {
+                    await context.sms().to(phone).body(`Reminder: ${name}, your appointment is on ${at}.`).send();
+                    context.log().stack(`Reminder SMS sent to ${phone}`).info();
+                    return { sent: true };
+                }),
+    
+            // Reception reviewed a batch. The practice hears how it went.
+            handler('referralsReviewed')
+                .input(t.object({ phone: t.string(), accepted: t.boolean(), booked: t.number(), referred: t.number() }))
+                .output(t.object({ sent: t.boolean() }))
+                .changes()
+                .do(async ({ phone, accepted, booked, referred }, { context }) => {
+                    const body = accepted
+                        ? `Your referrals were accepted: ${booked} of ${referred} patients are booked.`
+                        : `We can't take your ${referred} referrals at the moment. Please call reception.`;
+                    await context.sms().to(phone).body(body).send();
+                    return { sent: true };
+                }),
+    
+            // Shows what the SMS provider delivered; handy while developing with the memory provider.
+            handler('outbox')
+                .input(t.object({}).optional())
+                .output(t.any())
+                .changes()
+                .do(async (_input, { context }) => {
+                    return await context.sms().info();
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();

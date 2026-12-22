@@ -69,7 +69,7 @@ describe('Step 17: dead letters', () => {
     });
 
     test('broken CRM messages are dead-lettered too, instead of failing the queue', async () => {
-        const service = Platform.get<Service>('AppointmentsService');
+        const service = Platform.runtime().get<Service>('AppointmentsService');
         await service.mq().queue('crm-customers').send({ fullName: 'Nobody' }); // no phone
         await service.mq().queue('crm-customers').send({ fullName: 'Katherine Johnson', phone: '+15550000005' });
 

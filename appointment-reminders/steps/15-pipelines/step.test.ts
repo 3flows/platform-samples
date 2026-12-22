@@ -51,7 +51,7 @@ describe('Step 15: pipelines', () => {
     });
 
     test('the pipeline describes triggers, source, steps and sink', () => {
-        const definition = Platform.get<AppointmentImportPipeline>('AppointmentImportPipeline').definition();
+        const definition = Platform.runtime().get<AppointmentImportPipeline>('AppointmentImportPipeline').definition();
 
         assert.equal(definition.name, 'appointment-import');
         assert.deepEqual(definition.triggers, [{ type: 'http', method: 'post', path: '/appointments' }]);
@@ -82,7 +82,7 @@ describe('Step 15: pipelines', () => {
     });
 
     test('customer updates from the CRM queue update the same customers', async () => {
-        const service = Platform.get<Service>('AppointmentsService');
+        const service = Platform.runtime().get<Service>('AppointmentsService');
         await service.mq().queue('crm-customers').send({ fullName: 'Ada King, Countess of Lovelace', phone: '+15550000001' });
         await service.mq().queue('crm-customers').send({ fullName: 'Katherine Johnson', phone: '+15550000005' });
 

@@ -23,42 +23,45 @@ export type PendingReview = t.infer<typeof PendingReview>;
 
 @Register()
 export class ReceptionService extends Service {
-    handlers = () => [
-        // Referral batches waiting for a decision. Flow runs are documents, so this is a query.
-        handler('pendingReviews', t.object({}).optional(), t.array(PendingReview), async (_input, trigger) => {
-            const runs = await trigger.context
-                .doc()
-                .db('datahub')
-                .collection('flow_runs')
-                .find({ name: 'referrals', status: 'waiting' })
-                .sort({ startedAt: 1 })
-                .all<any>();
-
-            await trigger.ok(
-                runs.map(({ runId, input, startedAt }: { runId: string; input: ReferralBatch; startedAt: string }) => ({
-                    runId,
-                    practice: input.practice,
-                    referrals: input.referrals,
-                    since: startedAt
-                }))
-            );
-        }),
-
-        // Ask reception in its Slack channel. The message's timestamp identifies the batch from now on.
-        handler(
-            'askForReview',
-            t.object({ practice: t.string(), count: t.number() }),
-            t.object({ ts: t.string() }),
-            async ({ practice, count }, trigger) => {
-                const message = await slack(trigger.context)
-                    .connector('reception')
-                    .channel(RECEPTION_CHANNEL)
-                    .message(`${count} referrals from ${practice} are waiting for review. React with :${ACCEPT}: to accept or :${DECLINE}: to decline.`)
-                    .send();
-                await trigger.ok({ ts: message.ts! });
-            }
-        )
-    ];
+    handlers() {
+        return [
+            // Referral batches waiting for a decision. Flow runs are documents, so this is a query.
+            handler('pendingReviews')
+                .input(t.object({}).optional())
+                .output(t.array(PendingReview))
+                .changes()
+                .do(async (_input, { context }) => {
+                    const runs = await context
+                        .doc()
+                        .db('datahub')
+                        .collection('flow_runs')
+                        .find({ name: 'referrals', status: 'waiting' })
+                        .sort({ startedAt: 1 })
+                        .all<any>();
+    
+                    return runs.map(({ runId, input, startedAt }: { runId: string; input: ReferralBatch; startedAt: string }) => ({
+                            runId,
+                            practice: input.practice,
+                            referrals: input.referrals,
+                            since: startedAt
+                        }));
+                }),
+    
+            // Ask reception in its Slack channel. The message's timestamp identifies the batch from now on.
+            handler('askForReview')
+                .input(t.object({ practice: t.string(), count: t.number() }))
+                .output(t.object({ ts: t.string() }))
+                .changes()
+                .do(async ({ practice, count }, { context }) => {
+                    const message = await slack(context)
+                        .connector('reception')
+                        .channel(RECEPTION_CHANNEL)
+                        .message(`${count} referrals from ${practice} are waiting for review. React with :${ACCEPT}: to accept or :${DECLINE}: to decline.`)
+                        .send();
+                    return { ts: message.ts! };
+                })
+        ];
+    }
 
     routes(): Route {
         const route = super.routes();
@@ -69,7 +72,7 @@ export class ReceptionService extends Service {
             if (payload.item?.channel !== RECEPTION_CHANNEL) return;
             if (payload.reaction !== ACCEPT && payload.reaction !== DECLINE) return;
 
-            await Platform.get<Flows>('flows').resume({
+            await Platform.runtime().get<Flows>('flows').resume({
                 event: 'referrals.reviewed',
                 correlation: payload.item.ts!,
                 payload: { accepted: payload.reaction === ACCEPT, by: payload.user ?? 'unknown' }

@@ -13,7 +13,7 @@ import { seedPractice } from './seed.js';
 const base = 'http://127.0.0.1:3000';
 
 function practice(): SQL {
-    return Platform.get<SQL>(Platform.get<SQLs>('sqls').registry['practice']);
+    return Platform.runtime().get<SQL>(Platform.runtime().get<SQLs>('sqls').registry['practice']);
 }
 
 describe('Step 16: sync from a database', () => {
@@ -27,7 +27,7 @@ describe('Step 16: sync from a database', () => {
     });
 
     test('the sync runs every night and on demand', () => {
-        const { triggers, source } = Platform.get<PracticeSyncPipeline>('PracticeSyncPipeline').definition();
+        const { triggers, source } = Platform.runtime().get<PracticeSyncPipeline>('PracticeSyncPipeline').definition();
         assert.deepEqual(
             triggers.map((trigger) => trigger.type),
             ['timer', 'http']
@@ -54,7 +54,7 @@ describe('Step 16: sync from a database', () => {
     });
 
     test('the pipeline can also be run directly, e.g. from a test or a handler', async () => {
-        const report = await Platform.get<PracticeSyncPipeline>('PracticeSyncPipeline').run({});
+        const report = await Platform.runtime().get<PracticeSyncPipeline>('PracticeSyncPipeline').run({});
         assert.equal(report.written, 2);
     });
 });
