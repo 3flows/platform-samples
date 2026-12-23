@@ -5,9 +5,9 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@3flows/platform@npm:0.10.0-next.3":
-  version: 0.10.0-next.3
-  resolution: "@3flows/platform@npm:0.10.0-next.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0-next.3%2Fe0f8ea261f28d650ab79728018d5a2655316d0b6"
+"@3flows/platform@npm:0.10.0":
+  version: 0.10.0
+  resolution: "@3flows/platform@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0%2F95f2497b75cf3f50da60776354f30521819fb064"
   dependencies:
     "@apollo/server": "npm:^6.0.1"
     "@as-integrations/express5": "npm:^2.0.0"
@@ -17,9 +17,9 @@ __metadata:
     "@azure/service-bus": "npm:^7.10.0"
     "@azure/storage-blob": "npm:^12.34.0"
     "@googleapis/gmail": "npm:^22.2.0"
-    "@graphql-tools/merge": "npm:^10.0.10"
-    "@graphql-tools/schema": "npm:^11.0.10"
-    "@graphql-tools/utils": "npm:^13.2.3"
+    "@graphql-tools/merge": "npm:^10.0.11"
+    "@graphql-tools/schema": "npm:^11.0.11"
+    "@graphql-tools/utils": "npm:^13.2.4"
     "@open-policy-agent/opa-wasm": "npm:^1.10.0"
     "@prometheus-io/client": "npm:^0.16.1"
     "@types/better-sqlite3": "npm:^9.6.0"
@@ -52,14 +52,14 @@ __metadata:
     mingo: "npm:^7.2.8"
     mongodb: "npm:^7.10.1"
     multer: "npm:^2.5.0"
-    nodemailer: "npm:^10.6.8"
+    nodemailer: "npm:^10.6.11"
     openapi3-ts: "npm:^4.6.3"
     path-to-regexp: "npm:^9.0.1"
     pg: "npm:^8.23.1"
     redis: "npm:^6.4.0"
     reflect-metadata: "npm:^0.2.2"
     sax: "npm:^2.0.0"
-    stream-json: "npm:^3.9.0"
+    stream-json: "npm:^3.9.1"
     twilio: "npm:^6.4.1"
     undici: "npm:^8.14.1"
     unzip-stream: "npm:^0.4.0"
@@ -76,7 +76,7 @@ __metadata:
     platform-journal: dist/src/journals/cli.js
     platform-policy-bundle: dist/src/policies/bundles/cli.js
     platform-tenant: dist/src/tenants/cli.js
-  checksum: 10c0/62173ef12aa5fbada00d61a89e0da29b84aebebade277972a8c634d00f17ecef41414220c83df3176ad8b085ed15f8368d97d008f99aa353223fb3db69f06a0e
+  checksum: 10c0/326705836c86cc46895eee22878672d64ac6c64b87cd3b38524be7f2cfed1098db157f567661a9aa30a81340ad7fce3b040c65bc2d88e3e406a601ca1565ac7b
   languageName: node
   linkType: hard
 
@@ -885,7 +885,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@graphql-tools/schema@npm:^11.0.0, @graphql-tools/schema@npm:^11.0.10":
+"@graphql-tools/merge@npm:^10.0.11":
+  version: 10.0.11
+  resolution: "@graphql-tools/merge@npm:10.0.11"
+  dependencies:
+    "@graphql-tools/utils": "npm:^13.2.4"
+    tslib: "npm:^2.4.0"
+  peerDependencies:
+    graphql: ^16.0.0 || ^17.0.0
+  checksum: 10c0/055f1c0210a7d459910db14ac62334b015a4893f52a9e1cab20a1f2bcb06fcc270429a39c84476ff8a1ae3447a839d0873055fdb324d9d5fd0c96d0b8438543d
+  languageName: node
+  linkType: hard
+
+"@graphql-tools/schema@npm:^11.0.0":
   version: 11.0.10
   resolution: "@graphql-tools/schema@npm:11.0.10"
   dependencies:
@@ -895,6 +907,19 @@ __metadata:
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
   checksum: 10c0/6184a5f9ae964df7ee4dcabdfcf4504690761ebfeffa3c6aa7cf20980276e5323eb2b70f431184afd745345ee554cab33ddebc1b01ece697fed01a9712adf071
+  languageName: node
+  linkType: hard
+
+"@graphql-tools/schema@npm:^11.0.11":
+  version: 11.0.11
+  resolution: "@graphql-tools/schema@npm:11.0.11"
+  dependencies:
+    "@graphql-tools/merge": "npm:^10.0.11"
+    "@graphql-tools/utils": "npm:^13.2.4"
+    tslib: "npm:^2.4.0"
+  peerDependencies:
+    graphql: ^16.0.0 || ^17.0.0
+  checksum: 10c0/119cbf0b85c0dd53a11fd23e28207a10ad3f6d08f806a67e186f98a1b3470ac772564537f867497bed34e73e0ad5512e11dbcb3bd22b3ca660b5a5e71a472afe
   languageName: node
   linkType: hard
 
@@ -908,6 +933,19 @@ __metadata:
   peerDependencies:
     graphql: ^16.0.0 || ^17.0.0
   checksum: 10c0/49245e09ca0de735daf017b3ac66abe420c86ea0d8686ddf660aa8901a93a0f989622b0a2d34a4a3cf256f6e5aa76ba7b0d064c89bf101af051b047b5d070d23
+  languageName: node
+  linkType: hard
+
+"@graphql-tools/utils@npm:^13.2.4":
+  version: 13.2.4
+  resolution: "@graphql-tools/utils@npm:13.2.4"
+  dependencies:
+    "@graphql-typed-document-node/core": "npm:^3.2.0"
+    "@whatwg-node/promise-helpers": "npm:^2.0.2"
+    tslib: "npm:^2.4.0"
+  peerDependencies:
+    graphql: ^16.0.0 || ^17.0.0
+  checksum: 10c0/6c01f2dc02f21c5fe9daf13612a1e6fed6c9d6f737b065daeb5cfa39fca33794fc43e594353506bb781516d5f9708b2c999389fbc05c68df1d0771a339f1eef1
   languageName: node
   linkType: hard
 
@@ -3343,7 +3381,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "my-platform-app@workspace:."
   dependencies:
-    "@3flows/platform": "npm:0.10.0-next.3"
+    "@3flows/platform": "npm:0.10.0"
     "@types/node": "npm:^24.0.0"
     typescript: "npm:^6.0.3"
   languageName: unknown
@@ -3405,10 +3443,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:10.6.10, nodemailer@npm:^10.6.8":
+"nodemailer@npm:10.6.10":
   version: 10.6.10
   resolution: "nodemailer@npm:10.6.10"
   checksum: 10c0/ae9cc41dffb29615d6ba94500deb4d2625697b2295e066f64b4736e2e7536eca39b0cd1b5559d7ed1bc042a23aa87bd1f77bbc885a041afaad902fea1b61cbd0
+  languageName: node
+  linkType: hard
+
+"nodemailer@npm:^10.6.11":
+  version: 10.6.11
+  resolution: "nodemailer@npm:10.6.11"
+  checksum: 10c0/fca1dc65f548424ec09698e9ba311b40c16537563193c0c58bb65239984a8f9d52955fdf220be703b277f3b364d8ab88bb8cd8e73f2ba9849f03b935e40fe4f0
   languageName: node
   linkType: hard
 
@@ -4194,19 +4239,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stream-chain@npm:^4.4.2":
-  version: 4.4.2
-  resolution: "stream-chain@npm:4.4.2"
-  checksum: 10c0/171d4f0ee4f4b697a22fed9734ad5e39a1190cb3dc9ffbae5682fd6036dddf3aefd3685a00a935c72b8478c34c800c031c078c2ec382356127df537fad6c30c9
+"stream-chain@npm:^4.4.3":
+  version: 4.4.3
+  resolution: "stream-chain@npm:4.4.3"
+  checksum: 10c0/4e05b99055e3de63c99a378f2723f876a38e2cf21d072deb8ae88466fa542305ef040438f8af6261ea9f41988724419f8135dd5a6408348370a58ee79439f547
   languageName: node
   linkType: hard
 
-"stream-json@npm:^3.9.0":
-  version: 3.9.0
-  resolution: "stream-json@npm:3.9.0"
+"stream-json@npm:^3.9.1":
+  version: 3.9.1
+  resolution: "stream-json@npm:3.9.1"
   dependencies:
-    stream-chain: "npm:^4.4.2"
-  checksum: 10c0/07c2691057d874f78bb9dd1453666dbdd4e66819125def54140665677fd344f1156b756c9529aec212e6145bcb9a0c4ff3f5fc794fc607c58aa3881d596febb4
+    stream-chain: "npm:^4.4.3"
+  checksum: 10c0/86a141d8ed597133d7d71972cc465521d24b85658c6b0861c98b9453cd1dbc46beefc838731a65a40d24c396fee63ad2b7af136ce2e4ec6d83c57f5de02bf5c7
   languageName: node
   linkType: hard
 
