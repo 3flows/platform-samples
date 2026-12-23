@@ -283,7 +283,7 @@ connectors:
 
   If the reviewer's view is hard to write, the change is too big or goes around the platform.
 
-## 6. Known gaps (as of 0.10.0-next.1)
+## 6. Known gaps (as of 0.10.0)
 
 These are platform limitations. Work around them as described, and mention them in the reviewer's view.
 

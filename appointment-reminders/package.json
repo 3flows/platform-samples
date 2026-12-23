@@ -45,7 +45,7 @@
   },
   "dependencies": {
     "@3flows/connectors-slack": "0.2.0-next.13",
-    "@3flows/platform": "0.10.0"
+    "@3flows/platform": "^0.10.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

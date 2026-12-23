@@ -18,7 +18,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@3flows/platform@npm:0.10.0":
+"@3flows/platform@npm:^0.10.0":
   version: 0.10.0
   resolution: "@3flows/platform@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0%2F95f2497b75cf3f50da60776354f30521819fb064"
   dependencies:
@@ -1608,7 +1608,7 @@ __metadata:
   resolution: "appointment-reminders@workspace:."
   dependencies:
     "@3flows/connectors-slack": "npm:0.2.0-next.13"
-    "@3flows/platform": "npm:0.10.0"
+    "@3flows/platform": "npm:^0.10.0"
     "@types/node": "npm:^24.0.0"
     typescript: "npm:^6.0.3"
   languageName: unknown
