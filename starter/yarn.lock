@@ -5,9 +5,9 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@3flows/platform@npm:^0.10.0":
-  version: 0.10.0
-  resolution: "@3flows/platform@npm:0.10.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.0%2F95f2497b75cf3f50da60776354f30521819fb064"
+"@3flows/platform@npm:^0.10.1":
+  version: 0.10.1
+  resolution: "@3flows/platform@npm:0.10.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%403flows%2Fplatform%2F0.10.1%2Ff3a66b7e7634a7fc9ac0a3d0aae34c6cf06eface"
   dependencies:
     "@apollo/server": "npm:^6.0.1"
     "@as-integrations/express5": "npm:^2.0.0"
@@ -76,7 +76,7 @@ __metadata:
     platform-journal: dist/src/journals/cli.js
     platform-policy-bundle: dist/src/policies/bundles/cli.js
     platform-tenant: dist/src/tenants/cli.js
-  checksum: 10c0/326705836c86cc46895eee22878672d64ac6c64b87cd3b38524be7f2cfed1098db157f567661a9aa30a81340ad7fce3b040c65bc2d88e3e406a601ca1565ac7b
+  checksum: 10c0/e1bd7f1a756179501e22da96ab4b44c93d5ba64c202ae9b655297d69734838f459e9e26860c7071ac2539109dd11683f995e3184c2785f4958b2267791e014b2
   languageName: node
   linkType: hard
 
@@ -3381,7 +3381,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "my-platform-app@workspace:."
   dependencies:
-    "@3flows/platform": "npm:^0.10.0"
+    "@3flows/platform": "npm:^0.10.1"
     "@types/node": "npm:^24.0.0"
     typescript: "npm:^6.0.3"
   languageName: unknown
